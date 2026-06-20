@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Smart Notes App | Pin, Search, Dark Mode</title>
+  <!-- Font Awesome 6 (free icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* Light theme (default) */
+    :root {
+      --bg-body: #f4f7fc;
+      --bg-card: #ffffff;
+      --text-primary: #1e2a3e;
+      --text-secondary: #2c3e50;
+      --border: #dce4ec;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+      --header-bg: #ffffff;
+      --input-bg: #ffffff;
+      --badge-bg: #eef2ff;
+    }
+
+    body.dark {
+      --bg-body: #0f172a;
+      --bg-card: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e6;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --danger: #f87171;
+      --danger-hover: #ef4444;
+      --warning: #fbbf24;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      --header-bg: #0f172a;
+      --input-bg: #1e293b;
+      --badge-bg: #2d3a4e;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-primary);
+      padding: 1.5rem;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    /* header row */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      background: var(--header-bg);
+      padding: 1rem 1.5rem;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .dark-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+      transition: 0.2s;
+    }
+
+    .dark-toggle:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    /* filters section */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      background: var(--bg-card);
+      padding: 1.2rem 1.5rem;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      align-items: center;
+    }
+
+    .search-box {
+      flex: 2;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 60px;
+      padding: 0.5rem 1rem;
+    }
+
+    .search-box i {
+      color: var(--text-secondary);
+      margin-right: 10px;
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .category-filter {
+      flex: 1;
+      min-width: 150px;
+      padding: 0.5rem 1rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 60px;
+      color: var(--text-primary);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .clear-filters {
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .clear-filters:hover {
+      background: var(--danger);
+      color: white;
+      border-color: var(--danger);
+    }
+
+    /* add/edit form */
+    .note-form {
+      background: var(--bg-card);
+      border-radius: 28px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .form-group textarea {
+      min-height: 90px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      padding: 0.8rem 1.8rem;
+      border-radius: 40px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      padding: 0.8rem 1.8rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--danger);
+      color: white;
+      border-color: var(--danger);
+    }
+
+    /* notes grid */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .note-card {
+      background: var(--bg-card);
+      border-radius: 24px;
+      padding: 1.2rem;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .note-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.7rem;
+    }
+
+    .note-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      word-break: break-word;
+      padding-right: 0.5rem;
+    }
+
+    .pin-icon {
+      cursor: pointer;
+      font-size: 1.3rem;
+      color: var(--warning);
+      background: transparent;
+      transition: 0.1s;
+    }
+
+    .pin-icon.pinned {
+      color: #f97316;
+      text-shadow: 0 0 2px rgba(249,115,22,0.5);
+    }
+
+    .note-category {
+      display: inline-block;
+      background: var(--badge-bg);
+      padding: 0.25rem 0.9rem;
+      border-radius: 50px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      margin-bottom: 0.8rem;
+      width: fit-content;
+      color: var(--accent);
+    }
+
+    .note-content {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      margin: 0.6rem 0;
+      word-break: break-word;
+      flex-grow: 1;
+    }
+
+    .note-date {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      opacity: 0.7;
+      margin-top: 0.8rem;
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.8rem;
+      margin-top: 0.2rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.8rem;
+    }
+
+    .card-actions button {
+      background: transparent;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: 0.2s;
+      padding: 6px 8px;
+      border-radius: 30px;
+    }
+
+    .card-actions button:hover {
+      background: var(--border);
+      color: var(--accent);
+    }
+
+    .delete-btn:hover {
+      color: var(--danger) !important;
+    }
+
+    .edit-btn:hover {
+      color: var(--accent) !important;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      background: var(--bg-card);
+      border-radius: 32px;
+      color: var(--text-secondary);
+    }
+
+    i {
+      pointer-events: none;
+    }
+
+    @media (max-width: 680px) {
+      body {
+        padding: 1rem;
+      }
+      .filters {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1><i class="fas fa-pen-fancy"></i> Notes Vault</h1>
+    <button class="dark-toggle" id="darkModeToggle"><i class="fas fa-moon"></i> <span>Dark mode</span></button>
+  </div>
+
+  <!-- Filters row -->
+  <div class="filters">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="text" id="searchInput" placeholder="Search title or content...">
+    </div>
+    <select id="categoryFilterSelect" class="category-filter">
+      <option value="All">📂 All categories</option>
+      <option value="General">📌 General</option>
+      <option value="Work">💼 Work</option>
+      <option value="Personal">🏡 Personal</option>
+      <option value="Idea">💡 Idea</option>
+      <option value="Todo">✅ Todo</option>
+    </select>
+    <button id="clearFiltersBtn" class="clear-filters"><i class="fas fa-eraser"></i> Clear filters</button>
+  </div>
+
+  <!-- Add / Edit Note Form -->
+  <div class="note-form">
+    <div class="form-group">
+      <input type="text" id="noteTitle" placeholder="Title *" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <textarea id="noteContent" placeholder="Write your note here... *"></textarea>
+    </div>
+    <div class="form-group">
+      <select id="noteCategory">
+        <option value="General">General</option>
+        <option value="Work">Work</option>
+        <option value="Personal">Personal</option>
+        <option value="Idea">Idea</option>
+        <option value="Todo">Todo</option>
+      </select>
+    </div>
+    <div class="form-actions">
+      <button id="submitNoteBtn" class="btn-primary"><i class="fas fa-save"></i> Add Note</button>
+      <button id="cancelEditBtn" class="btn-secondary" style="display: none;"><i class="fas fa-times"></i> Cancel</button>
+    </div>
+  </div>
+
+  <!-- Notes Grid Container -->
+  <div id="notesContainer" class="notes-grid">
+    <!-- dynamic notes appear here -->
+  </div>
+</div>
+
+<script>
+  // ---------- APP STATE ----------
+  let notes = [];
+  let searchTerm = "";
+  let categoryFilter = "All";
+  let editingNoteId = null;     // if not null, we are in edit mode
+  let darkModeEnabled = false;
+
+  // Predefined categories
+  const CATEGORIES = ["General", "Work", "Personal", "Idea", "Todo"];
+
+  // DOM elements
+  const notesContainer = document.getElementById("notesContainer");
+  const searchInput = document.getElementById("searchInput");
+  const categoryFilterSelect = document.getElementById("categoryFilterSelect");
+  const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+  const noteTitleInput = document.getElementById("noteTitle");
+  const noteContentInput = document.getElementById("noteContent");
+  const noteCategorySelect = document.getElementById("noteCategory");
+  const submitBtn = document.getElementById("submitNoteBtn");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const darkModeToggle = document.getElementById("darkModeToggle");
+
+  // ---------- HELPER: Local Storage ----------
+  function saveNotesToLocalStorage() {
+    localStorage.setItem("notes_app_data", JSON.stringify(notes));
+  }
+
+  function loadNotesFromLocalStorage() {
+    const stored = localStorage.getItem("notes_app_data");
+    if (stored) {
+      try {
+        notes = JSON.parse(stored);
+        // ensure each note has updatedAt and createdAt and isPinned (legacy support)
+        notes = notes.map(n => ({
+          ...n,
+          isPinned: n.isPinned === undefined ? false : n.isPinned,
+          createdAt: n.createdAt || Date.now(),
+          updatedAt: n.updatedAt || Date.now()
+        }));
+      } catch(e) { console.warn(e); notes = []; }
+    }
+    if (!notes || notes.length === 0) {
+      // sample notes for demo
+      const now = Date.now();
+      notes = [
+        { id: 1001, title: "🎉 Welcome to Notes Vault", content: "Pin important notes, use categories, dark mode & search. Click pin icon to highlight!", category: "General", isPinned: true, createdAt: now - 86400000, updatedAt: now - 86400000 },
+        { id: 1002, title: "Grocery List", content: "Milk, eggs, avocado, bread, coffee", category: "Personal", isPinned: false, createdAt: now - 172800000, updatedAt: now - 172800000 },
+        { id: 1003, title: "Project Roadmap", content: "Finish prototype by Friday, review UI design", category: "Work", isPinned: false, createdAt: now - 345600000, updatedAt: now - 345600000 },
+        { id: 1004, title: "Learn React", content: "Hooks, context, and custom hooks", category: "Idea", isPinned: true, createdAt: now - 500000, updatedAt: now - 500000 }
+      ];
+      saveNotesToLocalStorage();
+    }
+  }
+
+  // save dark mode preference
+  function saveDarkModePref() {
+    localStorage.setItem("notes_dark_mode", darkModeEnabled);
+  }
+
+  function loadDarkModePref() {
+    const pref = localStorage.getItem("notes_dark_mode");
+    if (pref === "true") {
+      darkModeEnabled = true;
+      document.body.classList.add("dark");
+    } else {
+      darkModeEnabled = false;
+      document.body.classList.remove("dark");
+    }
+    updateDarkModeIcon();
+  }
+
+  function updateDarkModeIcon() {
+    const icon = darkModeToggle.querySelector("i");
+    const span = darkModeToggle.querySelector("span");
+    if (darkModeEnabled) {
+      icon.className = "fas fa-sun";
+      span.innerText = " Light mode";
+    } else {
+      icon.className = "fas fa-moon";
+      span.innerText = " Dark mode";
+    }
+  }
+
+  function toggleDarkMode() {
+    darkModeEnabled = !darkModeEnabled;
+    if (darkModeEnabled) {
+      document.body.classList.add("dark");
+    } else {
+      document.body.classList.remove("dark");
+    }
+    saveDarkModePref();
+    updateDarkModeIcon();
+  }
+
+  // format date nicely
+  function formatDate(timestamp) {
+    if (!timestamp) return "Just now";
+    const date = new Date(timestamp);
+    return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ---------- RENDER LOGIC (filters, sort, pin priority) ----------
+  function renderNotes() {
+    // 1) filter by search term (title or content)
+    let filtered = notes.filter(note => {
+      const matchSearch = searchTerm === "" || 
+        note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        note.content.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchCategory = categoryFilter === "All" || note.category === categoryFilter;
+      return matchSearch && matchCategory;
+    });
+
+    // 2) sort: pinned first, then by updatedAt descending (newest first)
+    filtered.sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+
+    if (filtered.length === 0) {
+      notesContainer.innerHTML = `<div class="empty-state"><i class="fas fa-sticky-note" style="font-size: 3rem; opacity: 0.5;"></i><p style="margin-top: 1rem;">No notes found ✨<br>Create a new note or change filters</p></div>`;
+      return;
+    }
+
+    // build cards
+    notesContainer.innerHTML = filtered.map(note => `
+      <div class="note-card" data-id="${note.id}">
+        <div class="card-header">
+          <div class="note-title">${escapeHtml(note.title)}</div>
+          <div class="pin-icon ${note.isPinned ? 'pinned' : ''}" data-pin="${note.id}">
+            <i class="fas ${note.isPinned ? 'fa-thumbtack' : 'fa-thumbtack'}" style="transform: ${note.isPinned ? 'rotate(45deg)' : 'rotate(0deg)'}; transition: 0.1s;"></i>
+          </div>
+        </div>
+        <div class="note-category"><i class="fas fa-tag"></i> ${escapeHtml(note.category)}</div>
+        <div class="note-content">${escapeHtml(note.content.length > 180 ? note.content.substring(0, 180) + '…' : note.content)}</div>
+        <div class="note-date"><i class="far fa-clock"></i> Updated: ${formatDate(note.updatedAt)}</div>
+        <div class="card-actions">
+          <button class="edit-btn" data-edit="${note.id}"><i class="fas fa-edit"></i> Edit</button>
+          <button class="delete-btn" data-delete="${note.id}"><i class="fas fa-trash-alt"></i> Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // simple XSS protection
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+      return c;
+    });
+  }
+
+  // ---------- CRUD + PERSIST ----------
+  function addNote(title, content, category) {
+    if (!title.trim()) { alert("Please enter a title"); return false; }
+    if (!content.trim()) { alert("Please enter some content"); return false; }
+    const newNote = {
+      id: Date.now() + Math.floor(Math.random() * 10000),
+      title: title.trim(),
+      content: content.trim(),
+      category: category,
+      isPinned: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    notes.unshift(newNote);   // visually recent on top (but sorting will handle)
+    saveNotesToLocalStorage();
+    return true;
+  }
+
+  function updateNote(id, newTitle, newContent, newCategory) {
+    if (!newTitle.trim()) { alert("Title cannot be empty"); return false; }
+    if (!newContent.trim()) { alert("Content cannot be empty"); return false; }
+    const index = notes.findIndex(n => n.id === id);
+    if (index !== -1) {
+      notes[index].title = newTitle.trim();
+      notes[index].content = newContent.trim();
+      notes[index].category = newCategory;
+      notes[index].updatedAt = Date.now();
+      saveNotesToLocalStorage();
+      return true;
+    }
+    return false;
+  }
+
+  function deleteNoteById(id) {
+    notes = notes.filter(n => n.id !== id);
+    saveNotesToLocalStorage();
+    // if we were editing the deleted note, reset editing mode
+    if (editingNoteId === id) resetEditMode();
+    renderNotes(); 
+  }
+
+  function togglePinNote(id) {
+    const note = notes.find(n => n.id === id);
+    if (note) {
+      note.isPinned = !note.isPinned;
+      saveNotesToLocalStorage();
+      renderNotes();
+    }
+  }
+
+  // reset edit form & cancel edit mode
+  function resetEditMode() {
+    editingNoteId = null;
+    noteTitleInput.value = "";
+    noteContentInput.value = "";
+    noteCategorySelect.value = "General";
+    submitBtn.innerHTML = '<i class="fas fa-save"></i> Add Note';
+    cancelEditBtn.style.display = "none";
+  }
+
+  function enterEditMode(note) {
+    editingNoteId = note.id;
+    noteTitleInput.value = note.title;
+    noteContentInput.value = note.content;
+    noteCategorySelect.value = note.category;
+    submitBtn.innerHTML = '<i class="fas fa-pen"></i> Update Note';
+    cancelEditBtn.style.display = "inline-flex";
+    // scroll into view
+    document.querySelector(".note-form").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // handle submit (add or update)
+  function handleSubmitNote() {
+    const title = noteTitleInput.value;
+    const content = noteContentInput.value;
+    const category = noteCategorySelect.value;
+
+    if (editingNoteId !== null) {
+      // update existing
+      const success = updateNote(editingNoteId, title, content, category);
+      if (success) {
+        resetEditMode();
+        renderNotes();
+      }
+    } else {
+      // add new note
+      const success = addNote(title, content, category);
+      if (success) {
+        noteTitleInput.value = "";
+        noteContentInput.value = "";
+        noteCategorySelect.value = "General";
+        renderNotes();
+      }
+    }
+  }
+
+  // event delegation for note actions (pin, delete, edit)
+  function handleNoteContainerClick(e) {
+    const target = e.target;
+    // pin button
+    const pinBtn = target.closest('[data-pin]');
+    if (pinBtn) {
+      const id = parseInt(pinBtn.getAttribute('data-pin'));
+      if (!isNaN(id)) togglePinNote(id);
+      return;
+    }
+    // delete button
+    const deleteBtn = target.closest('[data-delete]');
+    if (deleteBtn) {
+      const id = parseInt(deleteBtn.getAttribute('data-delete'));
+      if (!isNaN(id)) deleteNoteById(id);
+      return;
+    }
+    // edit button
+    const editBtn = target.closest('[data-edit]');
+    if (editBtn) {
+      const id = parseInt(editBtn.getAttribute('data-edit'));
+      const noteToEdit = notes.find(n => n.id === id);
+      if (noteToEdit) enterEditMode(noteToEdit);
+      return;
+    }
+  }
+
+  // apply search & filter triggers
+  function applyFiltersAndRender() {
+    renderNotes();
+  }
+
+  function clearFilters() {
+    searchInput.value = "";
+    categoryFilterSelect.value = "All";
+    searchTerm = "";
+    categoryFilter = "All";
+    applyFiltersAndRender();
+  }
+
+  // sync filter values from UI
+  function syncFiltersFromUI() {
+    searchTerm = searchInput.value;
+    categoryFilter = categoryFilterSelect.value;
+    applyFiltersAndRender();
+  }
+
+  // ---------- INITIALIZE EVENT LISTENERS ----------
+  function init() {
+    loadNotesFromLocalStorage();
+    loadDarkModePref();
+
+    // render notes
+    renderNotes();
+
+    // Search & filter
+    searchInput.addEventListener("input", () => {
+      searchTerm = searchInput.value;
+      applyFiltersAndRender();
+    });
+    categoryFilterSelect.addEventListener("change", () => {
+      categoryFilter = categoryFilterSelect.value;
+      applyFiltersAndRender();
+    });
+    clearFiltersBtn.addEventListener("click", clearFilters);
+
+    // submit note (add / update)
+    submitBtn.addEventListener("click", handleSubmitNote);
+    cancelEditBtn.addEventListener("click", () => {
+      resetEditMode();
+    });
+
+    // event delegation for notes actions (pin, delete, edit)
+    notesContainer.addEventListener("click", handleNoteContainerClick);
+
+    // dark mode toggle
+    darkModeToggle.addEventListener("click", toggleDarkMode);
+  }
+
+  // start everything
+  init();
+</script>
+</body>
+</html>
